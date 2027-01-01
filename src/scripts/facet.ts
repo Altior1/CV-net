@@ -24,11 +24,11 @@ export const setFacet = (facet: Facet) => {
 	root.dataset.facet = facet;
 	sync(facet);
 
-	// Lien partageable : ?profil=data ouvre directement cette face
-	const url = new URL(location.href);
-	if (facet === 'data') url.searchParams.set('profil', 'data');
-	else url.searchParams.delete('profil');
-	history.replaceState(null, '', url);
+	// L'adresse suit la face (/ ou /data) : le lien copié ouvre la bonne face, avec le bon aperçu
+	history.replaceState(null, '', (facet === 'data' ? '/data' : '/') + location.hash);
+	const titles = document.querySelector<HTMLElement>('[data-title-dev]');
+	const title = titles?.dataset[facet === 'data' ? 'titleData' : 'titleDev'];
+	if (title) document.title = title;
 
 	const avatar = document.getElementById('avatar');
 	if (avatar) {

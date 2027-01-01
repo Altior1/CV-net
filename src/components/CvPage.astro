@@ -1,0 +1,798 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../components/Navbar.astro';
+import Avatar from '../components/Avatar.astro';
+import Section from '../components/Section.astro';
+import Icon from '../components/Icon.astro';
+import Tag from '../components/Tag.astro';
+import { profile, facets, experiences, projects, education, type Facet } from '../data/cv';
+
+const contacts = [
+	{ label: 'email', icon: 'lucide:mail', href: `mailto:${profile.links.email}`, text: profile.links.email },
+	{ label: 'github', icon: 'simple-icons:github', href: profile.links.github, text: profile.links.github.replace(/^https?:\/\//, '') },
+	{ label: 'linkedin', icon: 'simple-icons:linkedin', href: profile.links.linkedin, text: profile.links.linkedin.replace(/^https?:\/\/(www\.)?/, '') },
+];
+
+// Face affichée à l'arrivée : « dev » sur /, « data » sur /data. Le visiteur peut ensuite retourner la carte.
+interface Props {
+	facet: Facet;
+}
+const { facet } = Astro.props;
+const pageTitle = (f: Facet) => `${profile.name} — ${facets[f].title}`;
+
+const isCurrent = (period: string) => /aujourd|présent|now/i.test(period);
+const faceKeys: Facet[] = ['dev', 'data'];
+const otherFace = (f: Facet): Facet => (f === 'dev' ? 'data' : 'dev');
+const faceIcon: Record<Facet, string> = { dev: 'lucide:code-xml', data: 'lucide:sigma' };
+const asHighlight = (h: string | { text: string; facet: Facet }) => (typeof h === 'string' ? { text: h, facet: undefined } : h);
+---
+
+<Layout title={pageTitle(facet)} description={facets[facet].pitch} facet={facet}>
+	<Navbar />
+
+	<div class="hero-bg" aria-hidden="true"></div>
+
+	<main class="container">
+		<header class="hero">
+			<Avatar />
+			{/* Carte recto (dev) / verso (maths & data). La face visible dépend de <html data-facet>. */}
+			<div class="flip" data-title-dev={pageTitle('dev')} data-title-data={pageTitle('data')}>
+				<div class="flip-inner">
+					{
+						faceKeys.map((key) => {
+							const f = facets[key];
+							const other = facets[otherFace(key)];
+							return (
+								<div class:list={['face', key]} data-face={key}>
+									<div class="face-top">
+										{profile.available && (
+											<span class="badge">
+												<span class="dot" />
+												Disponible
+											</span>
+										)}
+										<span class="face-chip">
+											<Icon name={faceIcon[key]} /> {f.label}
+										</span>
+									</div>
+									{key === 'dev' ? <h1 class="name">{profile.name}</h1> : <p class="name">{profile.name}</p>}
+									<p class="title">{f.title}</p>
+									<p class="location">
+										<Icon name="lucide:map-pin" /> {profile.location}
+									</p>
+									<pre class="iex"><code><span class="p">{f.prompt}</span> {f.command}{'\n'}<span class="s pitch" data-text={`"${f.pitch}"`}>"{f.pitch}"</span><span class="cursor" aria-hidden="true" /></code></pre>
+									<div class="actions no-print">
+										<a class="btn primary" href="#contact">
+											<Icon name="lucide:mail" /> Me contacter
+										</a>
+										<button class="btn flip-btn" type="button" data-flip>
+											<Icon name="lucide:refresh-cw" class="flip-icon" /> Voir le profil {other.label}
+										</button>
+										<button class="btn" type="button" data-print aria-label="Télécharger en PDF">
+											<Icon name="lucide:download" /> PDF
+										</button>
+									</div>
+								</div>
+							);
+						})
+					}
+				</div>
+			</div>
+		</header>
+
+		<Section id="competences" title="Compétences">
+			{
+				faceKeys.map((key) => (
+					<div class="skills" data-only={key}>
+						{facets[key].skills.map((s) => (
+							<div class="card reveal">
+								<h3>
+									<span class="card-icon">
+										<Icon name={s.icon} />
+									</span>
+									{s.group}
+								</h3>
+								<div class="tags">
+									{s.items.map((i) => (
+										<Tag label={i} />
+									))}
+								</div>
+							</div>
+						))}
+					</div>
+				))
+			}
+		</Section>
+
+		<Section id="experiences" title="Expériences">
+			<ol class="timeline">
+				{
+					experiences.map((e) => (
+						<li class:list={['reveal', { current: isCurrent(e.period) }]}>
+							<div class="head">
+								<h3>
+									{e.role} <span class="at">@ {e.company}</span>
+								</h3>
+								<span class="period">{e.period}</span>
+							</div>
+							<p>{e.description}</p>
+							<ul>
+								{e.highlights.map(asHighlight).map((h) => (
+									<li data-lens={h.facet}>{h.text}</li>
+								))}
+							</ul>
+							<div class="tags">
+								{e.stack.map((t) => (
+									<Tag label={t} />
+								))}
+							</div>
+						</li>
+					))
+				}
+			</ol>
+		</Section>
+
+		<Section id="projets" title="Projets">
+			<div class="projects">
+				{
+					projects.map((p) => (
+						<article class="card project reveal">
+							{p.image && <Image src={p.image} alt={`Capture d'écran de ${p.name}`} width={640} class="shot" />}
+							<div class="project-body" data-lens={p.facet}>
+								<h3>
+									{p.url ? (
+										<a href={p.url} class="stretched">
+											{p.name} <Icon name="lucide:arrow-up-right" class="arrow" />
+										</a>
+									) : (
+										p.name
+									)}
+								</h3>
+								<p>{p.description}</p>
+								<div class="tags">
+									{p.stack.map((t) => (
+										<Tag label={t} />
+									))}
+								</div>
+							</div>
+						</article>
+					))
+				}
+			</div>
+		</Section>
+
+		<Section id="formation" title="Formation">
+			<ol class="timeline compact">
+				{
+					education.map((e) => (
+						<li class="reveal" data-lens-dot={e.facet}>
+							<div data-lens={e.facet}>
+								<div class="head">
+									<h3>{e.degree}</h3>
+									<span class="period">{e.period}</span>
+								</div>
+								<p class="school">{e.school}</p>
+							</div>
+						</li>
+					))
+				}
+			</ol>
+		</Section>
+
+		<Section id="contact" title="Contact">
+			<ul class="contact">
+				{
+					contacts.map((c) => (
+						<li class="reveal">
+							<a href={c.href} class="contact-card">
+								<span class="contact-icon">
+									<Icon name={c.icon} size={20} />
+								</span>
+								<span>
+									<span class="contact-label">{c.label}</span>
+									<span class="contact-text">{c.text}</span>
+								</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</Section>
+	</main>
+
+	<footer class="container">
+		<p>© {new Date().getFullYear()} {profile.name} · Fait avec Astro</p>
+	</footer>
+</Layout>
+
+<script>
+	import { initFacet, currentFacet } from '../scripts/facet';
+
+	initFacet();
+
+	document.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => window.print()));
+
+	// Effet « machine à écrire » sur le pitch de la face visible (désactivé si l'utilisateur réduit les animations)
+	const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const typed = new Set<HTMLElement>();
+
+	const typeFace = (face: string, delay: number) => {
+		const pitch = document.querySelector<HTMLElement>(`[data-face="${face}"] .pitch`);
+		if (!pitch || reduceMotion || typed.has(pitch)) return;
+		typed.add(pitch);
+		const text = pitch.dataset.text ?? '';
+		const code = pitch.closest('code');
+		code?.classList.add('typing');
+		pitch.textContent = '';
+		let i = 0;
+		const type = () => {
+			i += 1;
+			pitch.textContent = text.slice(0, i);
+			if (i < text.length) setTimeout(type, 14);
+			else code?.classList.remove('typing');
+		};
+		setTimeout(type, delay);
+		// À l'impression, on affiche tout le texte
+		addEventListener('beforeprint', () => {
+			i = text.length;
+			pitch.textContent = text;
+		});
+	};
+
+	typeFace(currentFacet(), 500);
+	// La face qui arrive se tape une fois la carte à moitié retournée
+	document.addEventListener('facetchange', (e) => typeFace((e as CustomEvent<string>).detail, 450));
+</script>
+
+<style>
+	/* Fond décoratif du haut de page : halo violet + grille de points */
+	.hero-bg {
+		position: absolute;
+		inset: 0 0 auto 0;
+		height: 38rem;
+		z-index: -1;
+		pointer-events: none;
+		background:
+			radial-gradient(ellipse 60% 55% at 25% 20%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+			radial-gradient(ellipse 45% 40% at 85% 10%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 70%);
+	}
+	.hero-bg::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background-image: radial-gradient(color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1px);
+		background-size: 22px 22px;
+		mask-image: linear-gradient(to bottom, #000 20%, transparent 90%);
+		-webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent 90%);
+	}
+
+	.hero {
+		display: flex;
+		gap: 3rem;
+		align-items: center;
+		padding: 5rem 0 4rem;
+	}
+	/* Carte qui se retourne */
+	.flip {
+		flex: 1;
+		min-width: 0;
+		perspective: 1800px;
+	}
+	.flip-inner {
+		display: grid;
+		transform-style: preserve-3d;
+		transition: transform 0.9s cubic-bezier(0.45, 0.05, 0.2, 1);
+	}
+	:global([data-facet='data']) .flip-inner {
+		transform: rotateY(180deg);
+	}
+	.face {
+		grid-area: 1 / 1;
+		display: flex;
+		flex-direction: column;
+		backface-visibility: hidden;
+		-webkit-backface-visibility: hidden;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 20px;
+		padding: 1.75rem 2rem;
+		box-shadow: var(--shadow);
+	}
+	.face .actions {
+		margin-top: auto;
+	}
+	.face-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		flex-wrap: wrap;
+		margin-bottom: 0.75rem;
+	}
+	.face-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-family: var(--mono);
+		font-size: 0.75rem;
+		color: var(--accent);
+		background: var(--accent-soft);
+		padding: 0.2rem 0.65rem;
+		border-radius: 999px;
+	}
+	/* Le dos de la carte est un peu plus « matheux » : fond quadrillé discret */
+	.face.data {
+		transform: rotateY(180deg);
+		background:
+			linear-gradient(color-mix(in srgb, var(--accent) 6%, transparent) 1px, transparent 1px) 0 0 / 20px 20px,
+			linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, transparent) 1px, transparent 1px) 0 0 / 20px 20px,
+			var(--surface);
+	}
+	.flip-btn :global(.flip-icon) {
+		transition: transform 0.5s;
+	}
+	.flip-btn:hover :global(.flip-icon) {
+		transform: rotate(180deg);
+	}
+
+	.name {
+		font-size: clamp(2.4rem, 6vw, 3.6rem);
+		font-weight: 800;
+		letter-spacing: -0.035em;
+		line-height: 1.1;
+		margin: 0;
+		background: linear-gradient(120deg, var(--text) 30%, var(--accent));
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+	}
+	.title {
+		font-size: 1.3rem;
+		color: var(--accent);
+		font-weight: 600;
+		margin: 0.35rem 0 0;
+	}
+	.location {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		color: var(--muted);
+		margin: 0.35rem 0 1.5rem;
+	}
+	.badge {
+		display: inline-flex;
+		margin-bottom: 0 !important;
+		align-items: center;
+		gap: 0.45rem;
+		font-size: 0.8rem;
+		font-weight: 500;
+		color: var(--success);
+		background: color-mix(in srgb, var(--success) 12%, transparent);
+		border: 1px solid color-mix(in srgb, var(--success) 25%, transparent);
+		padding: 0.2rem 0.7rem;
+		border-radius: 999px;
+		margin-bottom: 0.75rem;
+	}
+	.dot {
+		position: relative;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: currentColor;
+	}
+
+	.iex {
+		font-family: var(--mono);
+		font-size: 0.88rem;
+		background: var(--bg);
+		border: 1px solid var(--border);
+		border-left: 3px solid var(--accent);
+		border-radius: 10px;
+		padding: 1rem 1.25rem;
+		white-space: pre-wrap;
+		margin: 0 0 1.5rem;
+	}
+	.iex .p {
+		color: var(--accent);
+		font-weight: 600;
+	}
+	.iex .s {
+		color: var(--muted);
+	}
+	.cursor {
+		display: none;
+		width: 0.55em;
+		height: 1.1em;
+		margin-left: 2px;
+		vertical-align: text-bottom;
+		background: var(--accent);
+	}
+
+	.actions {
+		display: flex;
+		gap: 0.75rem;
+		flex-wrap: wrap;
+	}
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		font: inherit;
+		font-size: 0.95rem;
+		font-weight: 500;
+		padding: 0.6rem 1.15rem;
+		border-radius: 9px;
+		border: 1px solid var(--border);
+		background: var(--surface);
+		color: var(--text);
+		text-decoration: none;
+		cursor: pointer;
+		transition:
+			transform 0.2s,
+			box-shadow 0.2s,
+			border-color 0.2s,
+			background-color 0.2s;
+	}
+	.btn:hover {
+		border-color: var(--accent);
+		transform: translateY(-1px);
+		box-shadow: var(--shadow);
+	}
+	.btn.primary {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: #fff;
+	}
+	:global([data-theme='dark']) .btn.primary {
+		color: #1a1020;
+	}
+	.btn.primary:hover {
+		background: var(--accent-strong);
+		border-color: var(--accent-strong);
+		box-shadow: var(--shadow-hover);
+	}
+
+	.card {
+		position: relative;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 14px;
+		padding: 1.35rem;
+		box-shadow: var(--shadow);
+		transition:
+			transform 0.25s,
+			box-shadow 0.25s,
+			border-color 0.25s;
+	}
+	.card:hover {
+		transform: translateY(-4px);
+		box-shadow: var(--shadow-hover);
+		border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+	}
+	.card h3 {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		font-size: 1.02rem;
+		margin-bottom: 0.9rem;
+	}
+	.card-icon {
+		display: inline-grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 8px;
+		background: var(--accent-soft);
+		color: var(--accent);
+	}
+	.card p {
+		color: var(--muted);
+		margin: 0 0 1rem;
+	}
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.skills,
+	.projects {
+		display: grid;
+		gap: 1rem;
+		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+	}
+	.projects {
+		grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+	}
+
+	.project {
+		padding: 0;
+		overflow: hidden;
+	}
+	.project-body {
+		padding: 1.35rem;
+	}
+	.shot {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+		border-bottom: 1px solid var(--border);
+	}
+	.project a {
+		color: var(--text);
+		text-decoration: none;
+	}
+	.project:hover a {
+		color: var(--accent);
+	}
+	/* Toute la carte est cliquable quand le projet a un lien */
+	.stretched::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	.project :global(.arrow) {
+		transition: transform 0.2s;
+	}
+	.project:hover :global(.arrow) {
+		transform: translate(2px, -2px);
+	}
+
+	.timeline {
+		list-style: none;
+		margin: 0;
+		padding: 0 0 0 1.75rem;
+		border-left: 2px solid var(--border);
+	}
+	.timeline > li {
+		position: relative;
+		padding-bottom: 2.25rem;
+	}
+	.timeline > li:last-child {
+		padding-bottom: 0.25rem;
+	}
+	.timeline > li::before {
+		content: '';
+		position: absolute;
+		left: calc(-1.75rem - 7px);
+		top: 0.35rem;
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--surface);
+		border: 2px solid var(--accent);
+		box-shadow: 0 0 0 4px var(--bg);
+	}
+	.timeline > li.current::before,
+	:global([data-facet='dev']) .timeline > li[data-lens-dot='dev']::before,
+	:global([data-facet='data']) .timeline > li[data-lens-dot='data']::before {
+		background: var(--accent);
+	}
+	.head {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 0.5rem 1rem;
+		flex-wrap: wrap;
+	}
+	.head h3 {
+		font-size: 1.12rem;
+	}
+	.at {
+		color: var(--accent);
+		font-weight: 500;
+	}
+	.period {
+		font-family: var(--mono);
+		font-size: 0.8rem;
+		color: var(--muted);
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		padding: 0.1rem 0.5rem;
+		white-space: nowrap;
+	}
+	.timeline p {
+		margin: 0.5rem 0;
+	}
+	.timeline ul {
+		margin: 0 0 0.9rem;
+		padding-left: 1.2rem;
+	}
+	.timeline ul li::marker {
+		color: var(--accent);
+	}
+	.timeline.compact > li {
+		padding-bottom: 1.5rem;
+	}
+	.timeline.compact h3 {
+		font-size: 1rem;
+	}
+	.school {
+		color: var(--muted);
+		margin: 0.2rem 0 0 !important;
+	}
+
+	.contact {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: grid;
+		gap: 0.75rem;
+		grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+	}
+	.contact-card {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		padding: 0.9rem 1rem;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		color: var(--text);
+		text-decoration: none;
+		transition:
+			transform 0.2s,
+			box-shadow 0.2s,
+			border-color 0.2s;
+	}
+	.contact-card:hover {
+		transform: translateY(-3px);
+		border-color: var(--accent);
+		box-shadow: var(--shadow-hover);
+	}
+	.contact-icon {
+		display: inline-grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 10px;
+		background: var(--accent-soft);
+		color: var(--accent);
+		flex-shrink: 0;
+		transition:
+			background-color 0.2s,
+			color 0.2s;
+	}
+	.contact-card:hover .contact-icon {
+		background: var(--accent);
+		color: var(--bg);
+	}
+	.contact-label {
+		display: block;
+		font-family: var(--mono);
+		font-size: 0.75rem;
+		color: var(--muted);
+	}
+	.contact-text {
+		display: block;
+		font-size: 0.92rem;
+		overflow-wrap: anywhere;
+	}
+
+	footer {
+		padding: 2rem 1.5rem 3rem;
+		color: var(--muted);
+		font-size: 0.85rem;
+		border-top: 1px solid var(--border);
+	}
+
+	/* Animations (seulement si l'utilisateur ne les a pas désactivées) */
+	@media (prefers-reduced-motion: no-preference) {
+		.dot::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: 50%;
+			background: currentColor;
+			animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+		}
+		.timeline > li.current::after {
+			content: '';
+			position: absolute;
+			left: calc(-1.75rem - 7px);
+			top: 0.35rem;
+			width: 12px;
+			height: 12px;
+			border-radius: 50%;
+			background: var(--accent);
+			animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+		}
+		.typing .cursor {
+			display: inline-block;
+			animation: blink 1s steps(1) infinite;
+		}
+		.hero > :global(*) {
+			animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+		}
+		.hero > :global(*:nth-child(2)) {
+			animation-delay: 0.1s;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.flip-inner {
+			transition: none;
+		}
+	}
+	@keyframes ping {
+		75%,
+		100% {
+			transform: scale(2.4);
+			opacity: 0;
+		}
+	}
+	@keyframes blink {
+		50% {
+			opacity: 0;
+		}
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	@media (max-width: 40rem) {
+		.hero {
+			flex-direction: column;
+			text-align: center;
+			gap: 2rem;
+			padding-top: 3rem;
+		}
+		.location {
+			justify-content: center;
+		}
+		.face {
+			padding: 1.25rem;
+		}
+		.face-top {
+			justify-content: center;
+		}
+		.iex {
+			text-align: left;
+		}
+		.actions {
+			justify-content: center;
+		}
+	}
+
+	@media print {
+		.hero-bg,
+		.cursor {
+			display: none;
+		}
+		.hero {
+			padding: 1rem 0;
+		}
+		.name {
+			color: var(--text);
+			background: none;
+		}
+		.flip-inner,
+		.face {
+			transform: none !important;
+		}
+		.face {
+			border: 0;
+			box-shadow: none;
+			padding: 0;
+			background: none !important;
+		}
+		:global([data-facet='dev']) .face.data,
+		:global([data-facet='data']) .face.dev {
+			display: none;
+		}
+		.card,
+		.contact-card,
+		.iex {
+			box-shadow: none;
+		}
+	}
+</style>

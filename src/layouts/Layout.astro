@@ -2,15 +2,24 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 
+import type { Facet } from '../data/cv';
+
 interface Props {
 	title?: string;
 	description?: string;
+	facet?: Facet;
 }
-const { title = "Altior — Développeur Elixir / Phoenix", description = 'CV en ligne' } = Astro.props;
+const { title = 'Altior — Développeur Elixir / Phoenix', description = 'CV en ligne', facet = 'dev' } = Astro.props;
+
+// Adresses complètes pour les aperçus de lien. Sans `site` dans astro.config.mjs, elles restent relatives
+// (LinkedIn et Facebook n'afficheront alors pas l'image).
+const absolute = (p: string) => (Astro.site ? new URL(p, Astro.site).href : p);
+const pageUrl = absolute(facet === 'data' ? '/data' : '/');
+const ogImage = absolute(`/og/${facet}.png`);
 ---
 
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-facet={facet}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -20,6 +29,23 @@ const { title = "Altior — Développeur Elixir / Phoenix", description = 'CV en
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
+		<link rel="canonical" href={pageUrl} />
+
+		<!-- Aperçu quand on partage le lien (LinkedIn, Slack, WhatsApp…) -->
+		<meta property="og:type" content="profile" />
+		<meta property="og:locale" content="fr_FR" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={pageUrl} />
+		<meta property="og:image" content={ogImage} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content={title} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={ogImage} />
+
 		<!-- Applique le thème avant l'affichage pour éviter un flash de la mauvaise couleur -->
 		<script is:inline>
 			(() => {
@@ -31,13 +57,15 @@ const { title = "Altior — Développeur Elixir / Phoenix", description = 'CV en
 					theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 				}
 				document.documentElement.dataset.theme = theme;
-				// Face du profil : ?profil=data ouvre directement la face Maths & Data
-				const facet = new URLSearchParams(location.search).get('profil');
-				document.documentElement.dataset.facet = facet === 'data' ? 'data' : 'dev';
+				// Ancien lien ?profil=data : on ouvre la face data et on affiche la nouvelle adresse /data
+				if (new URLSearchParams(location.search).get('profil') === 'data') {
+					document.documentElement.dataset.facet = 'data';
+					history.replaceState(null, '', '/data' + location.hash);
+				}
 			})();
 		</script>
 	</head>
-	<body>
+	<body id="top">
 		<slot />
 	</body>
 </html>
