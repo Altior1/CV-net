@@ -31,6 +31,9 @@ const { title = "Altior — Développeur Elixir / Phoenix", description = 'CV en
 					theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 				}
 				document.documentElement.dataset.theme = theme;
+				// Face du profil : ?profil=data ouvre directement la face Maths & Data
+				const facet = new URLSearchParams(location.search).get('profil');
+				document.documentElement.dataset.facet = facet === 'data' ? 'data' : 'dev';
 			})();
 		</script>
 	</head>
@@ -40,6 +43,28 @@ const { title = "Altior — Développeur Elixir / Phoenix", description = 'CV en
 </html>
 
 <style is:global>
+	/* Déclarées pour que les couleurs d'accent puissent s'animer au changement de face */
+	@property --accent {
+		syntax: '<color>';
+		inherits: true;
+		initial-value: #6e4a7e;
+	}
+	@property --accent-strong {
+		syntax: '<color>';
+		inherits: true;
+		initial-value: #4b275f;
+	}
+	@property --accent-soft {
+		syntax: '<color>';
+		inherits: true;
+		initial-value: #f1eaf5;
+	}
+	@property --accent-2 {
+		syntax: '<color>';
+		inherits: true;
+		initial-value: #c79fdb;
+	}
+
 	:root {
 		--bg: #faf8fc;
 		--surface: #ffffff;
@@ -49,6 +74,7 @@ const { title = "Altior — Développeur Elixir / Phoenix", description = 'CV en
 		--accent: #6e4a7e; /* violet Elixir */
 		--accent-strong: #4b275f;
 		--accent-soft: #f1eaf5;
+		--accent-2: #c79fdb;
 		--success: #1f8a4c;
 		--shadow: 0 1px 2px rgb(40 20 60 / 0.04), 0 8px 24px -8px rgb(40 20 60 / 0.12);
 		--shadow-hover: 0 2px 4px rgb(40 20 60 / 0.06), 0 16px 36px -10px rgb(75 39 95 / 0.28);
@@ -66,10 +92,64 @@ const { title = "Altior — Développeur Elixir / Phoenix", description = 'CV en
 		--accent: #b48ac8;
 		--accent-strong: #d3b3e3;
 		--accent-soft: #2a2232;
+		--accent-2: #8e5fa6;
 		--success: #4cc281;
 		--shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.5);
 		--shadow-hover: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 36px -10px rgb(180 138 200 / 0.25);
 		color-scheme: dark;
+	}
+
+	/* Face « Maths & Data » : accent orange ambré.
+	   Violet / orange reste bien distinct pour les daltonismes rouge-vert (protan, deutan) et bleu-jaune (tritan).
+	   Contrastes WCAG : orange sur blanc 5,0:1 ; orange sur fond sombre 8,2:1. */
+	:root[data-facet='data'] {
+		--accent: #b45309;
+		--accent-strong: #8a3c04;
+		--accent-soft: #fef5ea;
+		--accent-2: #f6b766;
+	}
+	:root[data-facet='data'][data-theme='dark'] {
+		--accent: #f0a040;
+		--accent-strong: #fbc67a;
+		--accent-soft: #2d2114;
+		--accent-2: #a8651c;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		:root {
+			transition:
+				--accent 0.7s,
+				--accent-strong 0.7s,
+				--accent-soft 0.7s,
+				--accent-2 0.7s;
+		}
+	}
+
+	/* data-only="dev|data" : visible seulement sur cette face */
+	:root[data-facet='dev'] [data-only='data'],
+	:root[data-facet='data'] [data-only='dev'],
+	:root:not([data-facet]) [data-only='data'] {
+		display: none !important;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		[data-only] {
+			animation: facet-in 0.5s ease both;
+		}
+	}
+	@keyframes facet-in {
+		from {
+			opacity: 0;
+			translate: 0 8px;
+		}
+	}
+
+	/* data-lens="dev|data" : mis en avant sur cette face, atténué sur l'autre */
+	[data-lens] {
+		transition: opacity 0.4s;
+	}
+	:root[data-facet='dev'] [data-lens='data'],
+	:root[data-facet='data'] [data-lens='dev'] {
+		opacity: 0.5;
 	}
 
 	*,
@@ -168,9 +248,6 @@ const { title = "Altior — Développeur Elixir / Phoenix", description = 'CV en
 			--text: #1f1a24;
 			--muted: #555;
 			--border: #ddd;
-			--accent: #6e4a7e;
-			--accent-strong: #4b275f;
-			--accent-soft: #f1eaf5;
 			--shadow: none;
 			color-scheme: light;
 		}
@@ -181,8 +258,21 @@ const { title = "Altior — Développeur Elixir / Phoenix", description = 'CV en
 		section {
 			break-inside: avoid;
 		}
-		.reveal {
+		.reveal,
+		[data-only] {
 			animation: none !important;
+		}
+	}
+	@media print {
+		:root[data-theme='dark'] {
+			--accent: #6e4a7e;
+			--accent-strong: #4b275f;
+			--accent-soft: #f1eaf5;
+		}
+		:root[data-theme='dark'][data-facet='data'] {
+			--accent: #b45309;
+			--accent-strong: #8a3c04;
+			--accent-soft: #fef5ea;
 		}
 	}
 </style>

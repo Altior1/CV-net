@@ -8,7 +8,7 @@ interface Props {
 const { size = 168 } = Astro.props;
 ---
 
-<div class="avatar-wrap" style={`--size: ${size}px`}>
+<div class="avatar-wrap" id="avatar" style={`--size: ${size}px`}>
 	<Image
 		src={profile.avatar}
 		alt={`Photo de ${profile.name}`}
@@ -28,8 +28,19 @@ const { size = 168 } = Astro.props;
 		height: var(--size);
 		border-radius: 50%;
 		padding: 4px;
-		background: conic-gradient(from 180deg, var(--accent), var(--accent-strong), #c79fdb, var(--accent));
+		background: conic-gradient(from 180deg, var(--accent), var(--accent-strong), var(--accent-2), var(--accent));
 		box-shadow: 0 0 0 8px var(--accent-soft), var(--shadow);
+	}
+	/* Petite pirouette de la photo à chaque changement de face */
+	@media (prefers-reduced-motion: no-preference) {
+		.avatar-wrap:global(.spin) {
+			animation: coin 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+		}
+	}
+	@keyframes coin {
+		to {
+			transform: rotateY(360deg);
+		}
 	}
 	.avatar {
 		display: block;

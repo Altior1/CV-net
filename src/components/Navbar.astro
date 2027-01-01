@@ -1,5 +1,5 @@
 ---
-import { profile } from '../data/cv';
+import { profile, facets } from '../data/cv';
 import Icon from './Icon.astro';
 
 const links = [
@@ -13,12 +13,23 @@ const links = [
 
 <nav>
 	<div class="container inner">
-		<a href="/" class="brand"><span class="prompt">iex&gt;</span> {profile.name}</a>
+		<a href="/" class="brand"
+			><span class="prompt"
+				><span data-only="dev">{facets.dev.prompt}</span><span data-only="data">{facets.data.prompt}</span></span
+			> {profile.name}</a
+		>
 
 		<div class="right">
 			<ul id="nav-links">
 				{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
 			</ul>
+
+			<div class="facet-switch no-print" role="group" aria-label="Face du profil">
+				<button type="button" data-set-facet="dev" aria-pressed="true">{facets.dev.label}</button>
+				<button type="button" data-set-facet="data" aria-pressed="false">
+					<span class="long">{facets.data.label}</span><span class="short">Data</span>
+				</button>
+			</div>
 
 			<button class="icon-btn" id="theme-toggle" type="button" aria-label="Changer de thème (clair / sombre)">
 				<Icon name="lucide:sun" class="sun" size={18} />
@@ -153,6 +164,52 @@ const links = [
 		transform: scaleX(1);
 	}
 
+	/* Sélecteur de face : un curseur coulisse sous le bouton actif */
+	.facet-switch {
+		position: relative;
+		display: inline-grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
+		padding: 3px;
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		background: var(--surface);
+	}
+	.facet-switch::before {
+		content: '';
+		position: absolute;
+		top: 3px;
+		bottom: 3px;
+		left: 3px;
+		width: calc(50% - 3px);
+		border-radius: 999px;
+		background: var(--accent);
+		transition: translate 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+	:global([data-facet='data']) .facet-switch::before {
+		translate: 100% 0;
+	}
+	.facet-switch button {
+		position: relative;
+		font: inherit;
+		font-size: 0.8rem;
+		font-weight: 600;
+		white-space: nowrap;
+		padding: 0.3rem 0.8rem;
+		border: 0;
+		border-radius: 999px;
+		background: none;
+		color: var(--muted);
+		cursor: pointer;
+		transition: color 0.3s;
+	}
+	.facet-switch button[aria-pressed='true'] {
+		color: var(--bg);
+	}
+	.facet-switch .short {
+		display: none;
+	}
+
 	.icon-btn {
 		display: inline-grid;
 		place-items: center;
@@ -204,6 +261,15 @@ const links = [
 		}
 		.burger {
 			display: inline-grid;
+		}
+		.facet-switch .long {
+			display: none;
+		}
+		.facet-switch .short {
+			display: inline;
+		}
+		.facet-switch button {
+			padding: 0.3rem 0.65rem;
 		}
 		ul {
 			position: absolute;
