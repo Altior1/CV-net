@@ -1,23 +1,113 @@
+---
+interface Props {
+	title?: string;
+	description?: string;
+}
+const { title = "Altior — Développeur Elixir / Phoenix", description = 'CV en ligne' } = Astro.props;
+---
+
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content={description} />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
+		<title>{title}</title>
 	</head>
 	<body>
 		<slot />
 	</body>
 </html>
 
-<style>
-	html,
+<style is:global>
+	:root {
+		--bg: #faf8fc;
+		--surface: #ffffff;
+		--text: #1f1a24;
+		--muted: #6b6374;
+		--border: #e7e1ee;
+		--accent: #6e4a7e; /* violet Elixir */
+		--accent-strong: #4b275f;
+		--accent-soft: #f1eaf5;
+		--mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+		--sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+		color-scheme: light dark;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:root {
+			--bg: #141118;
+			--surface: #1c1822;
+			--text: #ece8f1;
+			--muted: #a69db0;
+			--border: #2e2836;
+			--accent: #b48ac8;
+			--accent-strong: #d3b3e3;
+			--accent-soft: #2a2232;
+		}
+	}
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+
+	html {
+		scroll-behavior: smooth;
+		scroll-padding-top: 5rem;
+	}
+
 	body {
 		margin: 0;
-		width: 100%;
-		height: 100%;
+		background: var(--bg);
+		color: var(--text);
+		font-family: var(--sans);
+		line-height: 1.6;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	a {
+		color: var(--accent);
+	}
+
+	h1,
+	h2,
+	h3 {
+		line-height: 1.2;
+		margin: 0;
+	}
+
+	.container {
+		max-width: 60rem;
+		margin: 0 auto;
+		padding: 0 1.5rem;
+	}
+
+	.tag {
+		display: inline-block;
+		font-family: var(--mono);
+		font-size: 0.8rem;
+		padding: 0.15rem 0.55rem;
+		border-radius: 999px;
+		background: var(--accent-soft);
+		color: var(--accent-strong);
+	}
+
+	@media print {
+		:root {
+			--bg: #fff;
+			--surface: #fff;
+		}
+		nav,
+		.no-print {
+			display: none !important;
+		}
+		section {
+			break-inside: avoid;
+		}
 	}
 </style>

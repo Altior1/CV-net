@@ -1,11 +1,309 @@
 ---
-import Welcome from '../components/Welcome.astro';
 import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import Navbar from '../components/Navbar.astro';
+import Avatar from '../components/Avatar.astro';
+import Section from '../components/Section.astro';
+import { profile, skills, experiences, projects, education } from '../data/cv';
 ---
 
-<Layout>
-	<Welcome />
+<Layout title={`${profile.name} — ${profile.title}`} description={profile.pitch}>
+	<Navbar />
+
+	<main class="container">
+		<header class="hero">
+			<Avatar />
+			<div>
+				{profile.available && <span class="badge">● Disponible</span>}
+				<h1>{profile.name}</h1>
+				<p class="title">{profile.title}</p>
+				<p class="location">{profile.location}</p>
+				<pre class="iex"><code><span class="p">iex&gt;</span> {profile.name}.pitch()
+<span class="s">"{profile.pitch}"</span></code></pre>
+				<div class="actions no-print">
+					<a class="btn primary" href="#contact">Me contacter</a>
+					<button class="btn" onclick="window.print()">Télécharger en PDF</button>
+				</div>
+			</div>
+		</header>
+
+		<Section id="competences" title="Compétences">
+			<div class="skills">
+				{
+					skills.map((s) => (
+						<div class="card">
+							<h3>{s.group}</h3>
+							<div class="tags">
+								{s.items.map((i) => (
+									<span class="tag">{i}</span>
+								))}
+							</div>
+						</div>
+					))
+				}
+			</div>
+		</Section>
+
+		<Section id="experiences" title="Expériences">
+			<ol class="timeline">
+				{
+					experiences.map((e) => (
+						<li>
+							<div class="head">
+								<h3>
+									{e.role} <span class="at">@ {e.company}</span>
+								</h3>
+								<span class="period">{e.period}</span>
+							</div>
+							<p>{e.description}</p>
+							<ul>
+								{e.highlights.map((h) => (
+									<li>{h}</li>
+								))}
+							</ul>
+							<div class="tags">
+								{e.stack.map((t) => (
+									<span class="tag">{t}</span>
+								))}
+							</div>
+						</li>
+					))
+				}
+			</ol>
+		</Section>
+
+		<Section id="projets" title="Projets">
+			<div class="projects">
+				{
+					projects.map((p) => (
+						<article class="card">
+							<h3>{p.url ? <a href={p.url}>{p.name} ↗</a> : p.name}</h3>
+							<p>{p.description}</p>
+							<div class="tags">
+								{p.stack.map((t) => (
+									<span class="tag">{t}</span>
+								))}
+							</div>
+						</article>
+					))
+				}
+			</div>
+		</Section>
+
+		<Section id="formation" title="Formation">
+			<ul class="plain">
+				{
+					education.map((e) => (
+						<li>
+							<strong>{e.degree}</strong> — {e.school} <span class="period">{e.period}</span>
+						</li>
+					))
+				}
+			</ul>
+		</Section>
+
+		<Section id="contact" title="Contact">
+			<ul class="contact">
+				<li><span>email</span><a href={`mailto:${profile.links.email}`}>{profile.links.email}</a></li>
+				<li><span>github</span><a href={profile.links.github}>{profile.links.github.replace('https://', '')}</a></li>
+				<li><span>linkedin</span><a href={profile.links.linkedin}>{profile.links.linkedin.replace('https://', '')}</a></li>
+			</ul>
+		</Section>
+	</main>
+
+	<footer class="container">
+		<p>© {new Date().getFullYear()} {profile.name} · Fait avec Astro</p>
+	</footer>
 </Layout>
+
+<style>
+	.hero {
+		display: flex;
+		gap: 2.5rem;
+		align-items: center;
+		padding: 4rem 0 3rem;
+	}
+	.hero h1 {
+		font-size: clamp(2.2rem, 6vw, 3.2rem);
+		letter-spacing: -0.02em;
+	}
+	.title {
+		font-size: 1.25rem;
+		color: var(--accent);
+		font-weight: 600;
+		margin: 0.25rem 0 0;
+	}
+	.location {
+		color: var(--muted);
+		margin: 0.25rem 0 1.25rem;
+	}
+	.badge {
+		display: inline-block;
+		font-size: 0.8rem;
+		color: #1f8a4c;
+		background: color-mix(in srgb, #1f8a4c 12%, transparent);
+		padding: 0.15rem 0.6rem;
+		border-radius: 999px;
+		margin-bottom: 0.5rem;
+	}
+	.iex {
+		font-family: var(--mono);
+		font-size: 0.9rem;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-left: 3px solid var(--accent);
+		border-radius: 8px;
+		padding: 1rem 1.25rem;
+		white-space: pre-wrap;
+		margin: 0 0 1.5rem;
+	}
+	.iex .p {
+		color: var(--accent);
+	}
+	.iex .s {
+		color: var(--muted);
+	}
+	.actions {
+		display: flex;
+		gap: 0.75rem;
+		flex-wrap: wrap;
+	}
+	.btn {
+		font: inherit;
+		font-size: 0.95rem;
+		padding: 0.55rem 1.1rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--surface);
+		color: var(--text);
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.btn.primary {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: #fff;
+	}
+	.btn:hover {
+		border-color: var(--accent);
+	}
+
+	.card {
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		padding: 1.25rem;
+	}
+	.card h3 {
+		font-size: 1rem;
+		margin-bottom: 0.75rem;
+	}
+	.card p {
+		color: var(--muted);
+		margin: 0 0 1rem;
+	}
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.skills,
+	.projects {
+		display: grid;
+		gap: 1rem;
+		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+	}
+
+	.timeline {
+		list-style: none;
+		margin: 0;
+		padding: 0 0 0 1.5rem;
+		border-left: 2px solid var(--border);
+	}
+	.timeline > li {
+		position: relative;
+		padding-bottom: 2rem;
+	}
+	.timeline > li::before {
+		content: '';
+		position: absolute;
+		left: calc(-1.5rem - 7px);
+		top: 0.35rem;
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--accent);
+		box-shadow: 0 0 0 4px var(--bg);
+	}
+	.head {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		flex-wrap: wrap;
+	}
+	.head h3 {
+		font-size: 1.1rem;
+	}
+	.at {
+		color: var(--accent);
+		font-weight: 500;
+	}
+	.period {
+		font-family: var(--mono);
+		font-size: 0.85rem;
+		color: var(--muted);
+	}
+	.timeline p {
+		margin: 0.5rem 0;
+	}
+	.timeline ul {
+		margin: 0 0 0.75rem;
+		padding-left: 1.2rem;
+	}
+
+	.plain {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.plain .period {
+		margin-left: 0.5rem;
+	}
+
+	.contact {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: grid;
+		gap: 0.6rem;
+		font-family: var(--mono);
+	}
+	.contact span {
+		display: inline-block;
+		width: 6rem;
+		color: var(--muted);
+	}
+	.contact span::after {
+		content: ':';
+	}
+
+	footer {
+		padding: 2rem 1.5rem 3rem;
+		color: var(--muted);
+		font-size: 0.85rem;
+		border-top: 1px solid var(--border);
+	}
+
+	@media (max-width: 40rem) {
+		.hero {
+			flex-direction: column;
+			text-align: center;
+			padding-top: 2.5rem;
+		}
+		.iex {
+			text-align: left;
+		}
+		.actions {
+			justify-content: center;
+		}
+	}
+</style>
