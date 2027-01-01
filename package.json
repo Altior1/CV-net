@@ -15,6 +15,10 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.1",
+    "@fontsource-variable/inter": "^6.0.3",
+    "@fontsource-variable/jetbrains-mono": "^6.0.3",
+    "@iconify-json/lucide": "^1.2.171",
+    "@iconify-json/simple-icons": "^1.2.108",
     "astro": "^7.5.8",
     "cf": "^1.4.0"
   }

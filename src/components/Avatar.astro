@@ -1,20 +1,43 @@
 ---
+import { Image } from 'astro:assets';
 import { profile } from '../data/cv';
 
 interface Props {
 	size?: number;
 }
-const { size = 160 } = Astro.props;
+const { size = 168 } = Astro.props;
 ---
 
-<img src={profile.avatar} alt={`Avatar de ${profile.name}`} width={size} height={size} class="avatar" />
+<div class="avatar-wrap" style={`--size: ${size}px`}>
+	<Image
+		src={profile.avatar}
+		alt={`Photo de ${profile.name}`}
+		width={size * 2}
+		height={size * 2}
+		class="avatar"
+		loading="eager"
+		fetchpriority="high"
+	/>
+</div>
 
 <style>
+	.avatar-wrap {
+		position: relative;
+		flex-shrink: 0;
+		width: var(--size);
+		height: var(--size);
+		border-radius: 50%;
+		padding: 4px;
+		background: conic-gradient(from 180deg, var(--accent), var(--accent-strong), #c79fdb, var(--accent));
+		box-shadow: 0 0 0 8px var(--accent-soft), var(--shadow);
+	}
 	.avatar {
+		display: block;
+		width: 100%;
+		height: 100%;
 		border-radius: 50%;
 		object-fit: cover;
-		background: #fff;
-		border: 3px solid var(--accent);
-		box-shadow: 0 0 0 6px var(--accent-soft);
+		background: var(--surface);
+		border: 3px solid var(--bg);
 	}
 </style>

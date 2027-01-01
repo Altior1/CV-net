@@ -1,0 +1,12 @@
+---
+import Icon from './Icon.astro';
+import { iconFor } from '../data/icons';
+
+interface Props {
+	label: string;
+}
+const { label } = Astro.props;
+const icon = iconFor(label);
+---
+
+<span class="tag">{icon && <Icon name={icon} />}{label}</span>

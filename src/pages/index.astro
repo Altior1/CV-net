@@ -1,27 +1,48 @@
 ---
+import { Image } from 'astro:assets';
 import Layout from '../layouts/Layout.astro';
 import Navbar from '../components/Navbar.astro';
 import Avatar from '../components/Avatar.astro';
 import Section from '../components/Section.astro';
+import Icon from '../components/Icon.astro';
+import Tag from '../components/Tag.astro';
 import { profile, skills, experiences, projects, education } from '../data/cv';
+
+// Icône affichée en tête de chaque groupe de compétences
+const groupIcons: Record<string, string> = {
+	Langages: 'lucide:code',
+	Écosystème: 'lucide:layers',
+	Données: 'lucide:database',
+	Outils: 'lucide:wrench',
+};
+
+const contacts = [
+	{ label: 'email', icon: 'lucide:mail', href: `mailto:${profile.links.email}`, text: profile.links.email },
+	{ label: 'github', icon: 'simple-icons:github', href: profile.links.github, text: profile.links.github.replace(/^https?:\/\//, '') },
+	{ label: 'linkedin', icon: 'simple-icons:linkedin', href: profile.links.linkedin, text: profile.links.linkedin.replace(/^https?:\/\/(www\.)?/, '') },
+];
+
+const isCurrent = (period: string) => /aujourd|présent|now/i.test(period);
 ---
 
 <Layout title={`${profile.name} — ${profile.title}`} description={profile.pitch}>
 	<Navbar />
 
+	<div class="hero-bg" aria-hidden="true"></div>
+
 	<main class="container">
 		<header class="hero">
 			<Avatar />
-			<div>
-				{profile.available && <span class="badge">● Disponible</span>}
+			<div class="hero-text">
+				{profile.available && <span class="badge"><span class="dot"></span>Disponible</span>}
 				<h1>{profile.name}</h1>
 				<p class="title">{profile.title}</p>
-				<p class="location">{profile.location}</p>
+				<p class="location"><Icon name="lucide:map-pin" /> {profile.location}</p>
 				<pre class="iex"><code><span class="p">iex&gt;</span> {profile.name}.pitch()
-<span class="s">"{profile.pitch}"</span></code></pre>
+<span class="s" id="pitch" data-text={`"${profile.pitch}"`}>"{profile.pitch}"</span><span class="cursor" aria-hidden="true"></span></code></pre>
 				<div class="actions no-print">
-					<a class="btn primary" href="#contact">Me contacter</a>
-					<button class="btn" onclick="window.print()">Télécharger en PDF</button>
+					<a class="btn primary" href="#contact"><Icon name="lucide:mail" /> Me contacter</a>
+					<button class="btn" id="print-btn" type="button"><Icon name="lucide:download" /> Télécharger en PDF</button>
 				</div>
 			</div>
 		</header>
@@ -30,11 +51,18 @@ import { profile, skills, experiences, projects, education } from '../data/cv';
 			<div class="skills">
 				{
 					skills.map((s) => (
-						<div class="card">
-							<h3>{s.group}</h3>
+						<div class="card reveal">
+							<h3>
+								{groupIcons[s.group] && (
+									<span class="card-icon">
+										<Icon name={groupIcons[s.group]} />
+									</span>
+								)}
+								{s.group}
+							</h3>
 							<div class="tags">
 								{s.items.map((i) => (
-									<span class="tag">{i}</span>
+									<Tag label={i} />
 								))}
 							</div>
 						</div>
@@ -47,7 +75,7 @@ import { profile, skills, experiences, projects, education } from '../data/cv';
 			<ol class="timeline">
 				{
 					experiences.map((e) => (
-						<li>
+						<li class:list={['reveal', { current: isCurrent(e.period) }]}>
 							<div class="head">
 								<h3>
 									{e.role} <span class="at">@ {e.company}</span>
@@ -62,7 +90,7 @@ import { profile, skills, experiences, projects, education } from '../data/cv';
 							</ul>
 							<div class="tags">
 								{e.stack.map((t) => (
-									<span class="tag">{t}</span>
+									<Tag label={t} />
 								))}
 							</div>
 						</li>
@@ -75,13 +103,24 @@ import { profile, skills, experiences, projects, education } from '../data/cv';
 			<div class="projects">
 				{
 					projects.map((p) => (
-						<article class="card">
-							<h3>{p.url ? <a href={p.url}>{p.name} ↗</a> : p.name}</h3>
-							<p>{p.description}</p>
-							<div class="tags">
-								{p.stack.map((t) => (
-									<span class="tag">{t}</span>
-								))}
+						<article class="card project reveal">
+							{p.image && <Image src={p.image} alt={`Capture d'écran de ${p.name}`} width={640} class="shot" />}
+							<div class="project-body">
+								<h3>
+									{p.url ? (
+										<a href={p.url} class="stretched">
+											{p.name} <Icon name="lucide:arrow-up-right" class="arrow" />
+										</a>
+									) : (
+										p.name
+									)}
+								</h3>
+								<p>{p.description}</p>
+								<div class="tags">
+									{p.stack.map((t) => (
+										<Tag label={t} />
+									))}
+								</div>
 							</div>
 						</article>
 					))
@@ -90,22 +129,38 @@ import { profile, skills, experiences, projects, education } from '../data/cv';
 		</Section>
 
 		<Section id="formation" title="Formation">
-			<ul class="plain">
+			<ol class="timeline compact">
 				{
 					education.map((e) => (
-						<li>
-							<strong>{e.degree}</strong> — {e.school} <span class="period">{e.period}</span>
+						<li class="reveal">
+							<div class="head">
+								<h3>{e.degree}</h3>
+								<span class="period">{e.period}</span>
+							</div>
+							<p class="school">{e.school}</p>
 						</li>
 					))
 				}
-			</ul>
+			</ol>
 		</Section>
 
 		<Section id="contact" title="Contact">
 			<ul class="contact">
-				<li><span>email</span><a href={`mailto:${profile.links.email}`}>{profile.links.email}</a></li>
-				<li><span>github</span><a href={profile.links.github}>{profile.links.github.replace('https://', '')}</a></li>
-				<li><span>linkedin</span><a href={profile.links.linkedin}>{profile.links.linkedin.replace('https://', '')}</a></li>
+				{
+					contacts.map((c) => (
+						<li class="reveal">
+							<a href={c.href} class="contact-card">
+								<span class="contact-icon">
+									<Icon name={c.icon} size={20} />
+								</span>
+								<span>
+									<span class="contact-label">{c.label}</span>
+									<span class="contact-text">{c.text}</span>
+								</span>
+							</a>
+						</li>
+					))
+				}
 			</ul>
 		</Section>
 	</main>
@@ -115,87 +170,216 @@ import { profile, skills, experiences, projects, education } from '../data/cv';
 	</footer>
 </Layout>
 
+<script>
+	document.getElementById('print-btn')?.addEventListener('click', () => window.print());
+
+	// Effet « machine à écrire » sur le pitch (désactivé si l'utilisateur réduit les animations)
+	const pitch = document.getElementById('pitch');
+	const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	if (pitch && !reduceMotion) {
+		const text = pitch.dataset.text ?? '';
+		const code = pitch.closest('code');
+		// Réserve la hauteur finale pour que la page ne bouge pas pendant la frappe
+		const pre = pitch.closest('pre');
+		if (pre) pre.style.minHeight = `${pre.offsetHeight}px`;
+		code?.classList.add('typing');
+		pitch.textContent = '';
+		let i = 0;
+		const type = () => {
+			i += 1;
+			pitch.textContent = text.slice(0, i);
+			if (i < text.length) setTimeout(type, 14);
+			else code?.classList.remove('typing');
+		};
+		setTimeout(type, 500);
+		// À l'impression, on affiche tout le texte
+		addEventListener('beforeprint', () => {
+			i = text.length;
+			pitch.textContent = text;
+		});
+	}
+</script>
+
 <style>
+	/* Fond décoratif du haut de page : halo violet + grille de points */
+	.hero-bg {
+		position: absolute;
+		inset: 0 0 auto 0;
+		height: 38rem;
+		z-index: -1;
+		pointer-events: none;
+		background:
+			radial-gradient(ellipse 60% 55% at 25% 20%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+			radial-gradient(ellipse 45% 40% at 85% 10%, color-mix(in srgb, #c79fdb 14%, transparent), transparent 70%);
+	}
+	.hero-bg::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background-image: radial-gradient(color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1px);
+		background-size: 22px 22px;
+		mask-image: linear-gradient(to bottom, #000 20%, transparent 90%);
+		-webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent 90%);
+	}
+
 	.hero {
 		display: flex;
-		gap: 2.5rem;
+		gap: 3rem;
 		align-items: center;
-		padding: 4rem 0 3rem;
+		padding: 5rem 0 4rem;
+	}
+	.hero-text {
+		min-width: 0;
+		flex: 1;
 	}
 	.hero h1 {
-		font-size: clamp(2.2rem, 6vw, 3.2rem);
-		letter-spacing: -0.02em;
+		font-size: clamp(2.4rem, 6vw, 3.6rem);
+		font-weight: 800;
+		letter-spacing: -0.035em;
+		background: linear-gradient(120deg, var(--text) 30%, var(--accent));
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
 	}
 	.title {
-		font-size: 1.25rem;
+		font-size: 1.3rem;
 		color: var(--accent);
 		font-weight: 600;
-		margin: 0.25rem 0 0;
+		margin: 0.35rem 0 0;
 	}
 	.location {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
 		color: var(--muted);
-		margin: 0.25rem 0 1.25rem;
+		margin: 0.35rem 0 1.5rem;
 	}
 	.badge {
-		display: inline-block;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
 		font-size: 0.8rem;
-		color: #1f8a4c;
-		background: color-mix(in srgb, #1f8a4c 12%, transparent);
-		padding: 0.15rem 0.6rem;
+		font-weight: 500;
+		color: var(--success);
+		background: color-mix(in srgb, var(--success) 12%, transparent);
+		border: 1px solid color-mix(in srgb, var(--success) 25%, transparent);
+		padding: 0.2rem 0.7rem;
 		border-radius: 999px;
-		margin-bottom: 0.5rem;
+		margin-bottom: 0.75rem;
 	}
+	.dot {
+		position: relative;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: currentColor;
+	}
+
 	.iex {
 		font-family: var(--mono);
-		font-size: 0.9rem;
-		background: var(--surface);
+		font-size: 0.88rem;
+		background: color-mix(in srgb, var(--surface) 85%, transparent);
+		backdrop-filter: blur(6px);
 		border: 1px solid var(--border);
 		border-left: 3px solid var(--accent);
-		border-radius: 8px;
+		border-radius: 10px;
 		padding: 1rem 1.25rem;
 		white-space: pre-wrap;
-		margin: 0 0 1.5rem;
+		margin: 0 0 1.75rem;
+		box-shadow: var(--shadow);
 	}
 	.iex .p {
 		color: var(--accent);
+		font-weight: 600;
 	}
 	.iex .s {
 		color: var(--muted);
 	}
+	.cursor {
+		display: none;
+		width: 0.55em;
+		height: 1.1em;
+		margin-left: 2px;
+		vertical-align: text-bottom;
+		background: var(--accent);
+	}
+
 	.actions {
 		display: flex;
 		gap: 0.75rem;
 		flex-wrap: wrap;
 	}
 	.btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
 		font: inherit;
 		font-size: 0.95rem;
-		padding: 0.55rem 1.1rem;
-		border-radius: 8px;
+		font-weight: 500;
+		padding: 0.6rem 1.15rem;
+		border-radius: 9px;
 		border: 1px solid var(--border);
 		background: var(--surface);
 		color: var(--text);
 		text-decoration: none;
 		cursor: pointer;
+		transition:
+			transform 0.2s,
+			box-shadow 0.2s,
+			border-color 0.2s,
+			background-color 0.2s;
+	}
+	.btn:hover {
+		border-color: var(--accent);
+		transform: translateY(-1px);
+		box-shadow: var(--shadow);
 	}
 	.btn.primary {
 		background: var(--accent);
 		border-color: var(--accent);
 		color: #fff;
 	}
-	.btn:hover {
-		border-color: var(--accent);
+	:global([data-theme='dark']) .btn.primary {
+		color: #1a1020;
+	}
+	.btn.primary:hover {
+		background: var(--accent-strong);
+		border-color: var(--accent-strong);
+		box-shadow: var(--shadow-hover);
 	}
 
 	.card {
+		position: relative;
 		background: var(--surface);
 		border: 1px solid var(--border);
-		border-radius: 12px;
-		padding: 1.25rem;
+		border-radius: 14px;
+		padding: 1.35rem;
+		box-shadow: var(--shadow);
+		transition:
+			transform 0.25s,
+			box-shadow 0.25s,
+			border-color 0.25s;
+	}
+	.card:hover {
+		transform: translateY(-4px);
+		box-shadow: var(--shadow-hover);
+		border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
 	}
 	.card h3 {
-		font-size: 1rem;
-		margin-bottom: 0.75rem;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		font-size: 1.02rem;
+		margin-bottom: 0.9rem;
+	}
+	.card-icon {
+		display: inline-grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 8px;
+		background: var(--accent-soft);
+		color: var(--accent);
 	}
 	.card p {
 		color: var(--muted);
@@ -210,38 +394,84 @@ import { profile, skills, experiences, projects, education } from '../data/cv';
 	.projects {
 		display: grid;
 		gap: 1rem;
-		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+	}
+	.projects {
+		grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+	}
+
+	.project {
+		padding: 0;
+		overflow: hidden;
+	}
+	.project-body {
+		padding: 1.35rem;
+	}
+	.shot {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+		border-bottom: 1px solid var(--border);
+	}
+	.project a {
+		color: var(--text);
+		text-decoration: none;
+	}
+	.project:hover a {
+		color: var(--accent);
+	}
+	/* Toute la carte est cliquable quand le projet a un lien */
+	.stretched::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	.project :global(.arrow) {
+		transition: transform 0.2s;
+	}
+	.project:hover :global(.arrow) {
+		transform: translate(2px, -2px);
 	}
 
 	.timeline {
 		list-style: none;
 		margin: 0;
-		padding: 0 0 0 1.5rem;
+		padding: 0 0 0 1.75rem;
 		border-left: 2px solid var(--border);
 	}
 	.timeline > li {
 		position: relative;
-		padding-bottom: 2rem;
+		padding-bottom: 2.25rem;
+	}
+	.timeline > li:last-child {
+		padding-bottom: 0.25rem;
 	}
 	.timeline > li::before {
 		content: '';
 		position: absolute;
-		left: calc(-1.5rem - 7px);
+		left: calc(-1.75rem - 7px);
 		top: 0.35rem;
 		width: 12px;
 		height: 12px;
 		border-radius: 50%;
-		background: var(--accent);
+		background: var(--surface);
+		border: 2px solid var(--accent);
 		box-shadow: 0 0 0 4px var(--bg);
+	}
+	.timeline > li.current::before {
+		background: var(--accent);
 	}
 	.head {
 		display: flex;
 		justify-content: space-between;
-		gap: 1rem;
+		align-items: baseline;
+		gap: 0.5rem 1rem;
 		flex-wrap: wrap;
 	}
 	.head h3 {
-		font-size: 1.1rem;
+		font-size: 1.12rem;
 	}
 	.at {
 		color: var(--accent);
@@ -249,24 +479,33 @@ import { profile, skills, experiences, projects, education } from '../data/cv';
 	}
 	.period {
 		font-family: var(--mono);
-		font-size: 0.85rem;
+		font-size: 0.8rem;
 		color: var(--muted);
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		padding: 0.1rem 0.5rem;
+		white-space: nowrap;
 	}
 	.timeline p {
 		margin: 0.5rem 0;
 	}
 	.timeline ul {
-		margin: 0 0 0.75rem;
+		margin: 0 0 0.9rem;
 		padding-left: 1.2rem;
 	}
-
-	.plain {
-		list-style: none;
-		padding: 0;
-		margin: 0;
+	.timeline ul li::marker {
+		color: var(--accent);
 	}
-	.plain .period {
-		margin-left: 0.5rem;
+	.timeline.compact > li {
+		padding-bottom: 1.5rem;
+	}
+	.timeline.compact h3 {
+		font-size: 1rem;
+	}
+	.school {
+		color: var(--muted);
+		margin: 0.2rem 0 0 !important;
 	}
 
 	.contact {
@@ -274,16 +513,56 @@ import { profile, skills, experiences, projects, education } from '../data/cv';
 		padding: 0;
 		margin: 0;
 		display: grid;
-		gap: 0.6rem;
-		font-family: var(--mono);
+		gap: 0.75rem;
+		grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
 	}
-	.contact span {
-		display: inline-block;
-		width: 6rem;
+	.contact-card {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		padding: 0.9rem 1rem;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		color: var(--text);
+		text-decoration: none;
+		transition:
+			transform 0.2s,
+			box-shadow 0.2s,
+			border-color 0.2s;
+	}
+	.contact-card:hover {
+		transform: translateY(-3px);
+		border-color: var(--accent);
+		box-shadow: var(--shadow-hover);
+	}
+	.contact-icon {
+		display: inline-grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 10px;
+		background: var(--accent-soft);
+		color: var(--accent);
+		flex-shrink: 0;
+		transition:
+			background-color 0.2s,
+			color 0.2s;
+	}
+	.contact-card:hover .contact-icon {
+		background: var(--accent);
+		color: var(--bg);
+	}
+	.contact-label {
+		display: block;
+		font-family: var(--mono);
+		font-size: 0.75rem;
 		color: var(--muted);
 	}
-	.contact span::after {
-		content: ':';
+	.contact-text {
+		display: block;
+		font-size: 0.92rem;
+		overflow-wrap: anywhere;
 	}
 
 	footer {
@@ -293,17 +572,95 @@ import { profile, skills, experiences, projects, education } from '../data/cv';
 		border-top: 1px solid var(--border);
 	}
 
+	/* Animations (seulement si l'utilisateur ne les a pas désactivées) */
+	@media (prefers-reduced-motion: no-preference) {
+		.dot::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: 50%;
+			background: currentColor;
+			animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+		}
+		.timeline > li.current::after {
+			content: '';
+			position: absolute;
+			left: calc(-1.75rem - 7px);
+			top: 0.35rem;
+			width: 12px;
+			height: 12px;
+			border-radius: 50%;
+			background: var(--accent);
+			animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+		}
+		.typing .cursor {
+			display: inline-block;
+			animation: blink 1s steps(1) infinite;
+		}
+		.hero > :global(*) {
+			animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+		}
+		.hero > :global(*:nth-child(2)) {
+			animation-delay: 0.1s;
+		}
+	}
+	@keyframes ping {
+		75%,
+		100% {
+			transform: scale(2.4);
+			opacity: 0;
+		}
+	}
+	@keyframes blink {
+		50% {
+			opacity: 0;
+		}
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
 	@media (max-width: 40rem) {
 		.hero {
 			flex-direction: column;
 			text-align: center;
-			padding-top: 2.5rem;
+			gap: 2rem;
+			padding-top: 3rem;
+		}
+		.location {
+			justify-content: center;
 		}
 		.iex {
 			text-align: left;
 		}
 		.actions {
 			justify-content: center;
+		}
+	}
+
+	@media print {
+		.hero-bg,
+		.cursor {
+			display: none;
+		}
+		.hero {
+			padding: 1rem 0;
+		}
+		.hero h1 {
+			color: var(--text);
+			background: none;
+		}
+		.card,
+		.contact-card,
+		.iex {
+			box-shadow: none;
 		}
 	}
 </style>

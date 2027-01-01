@@ -1,0 +1,56 @@
+---
+// Icône SVG en ligne, tirée des jeux Iconify installés localement (aucun appel réseau).
+// Nom au format "jeu:icone", par ex. "simple-icons:elixir" ou "lucide:mail".
+import simpleIcons from '@iconify-json/simple-icons/icons.json';
+import lucide from '@iconify-json/lucide/icons.json';
+
+interface Props {
+	name: string;
+	size?: number | string;
+	class?: string;
+	label?: string;
+}
+
+type IconSet = {
+	icons: Record<string, { body: string; width?: number; height?: number }>;
+	aliases?: Record<string, { parent: string }>;
+	width?: number;
+	height?: number;
+};
+
+const sets: Record<string, IconSet> = {
+	'simple-icons': simpleIcons as IconSet,
+	lucide: lucide as IconSet,
+};
+
+const { name, size = '1em', class: className, label } = Astro.props;
+const [prefix, iconName] = name.split(':');
+const set = sets[prefix];
+const key = set?.icons[iconName] ? iconName : set?.aliases?.[iconName]?.parent;
+const icon = key ? set.icons[key] : undefined;
+const width = icon?.width ?? set?.width ?? 24;
+const height = icon?.height ?? set?.height ?? 24;
+---
+
+{
+	icon && (
+		<svg
+			xmlns="http://www.w3.org/2000/svg"
+			viewBox={`0 0 ${width} ${height}`}
+			width={size}
+			height={size}
+			class:list={['icon', className]}
+			aria-hidden={label ? undefined : 'true'}
+			aria-label={label}
+			role={label ? 'img' : undefined}
+			set:html={icon.body}
+		/>
+	)
+}
+
+<style>
+	.icon {
+		flex-shrink: 0;
+		vertical-align: -0.125em;
+	}
+</style>
